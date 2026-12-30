@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# Pre-commit security checks
+set -e
+
+echo "Running security checks..."
+
+# Check for .env files being committed
+if git diff --cached --name-only | grep -E '\.env(\..*)?$'; then
+    echo "ERROR: Attempting to commit .env file!"
+    echo "Never commit .env files with secrets"
+    exit 1
+fi
+
+# Check for hardcoded secrets pattern
+if git diff --cached | grep -E 'password|secret|key|token' -i | grep -vE '(test|example|placeholder)'; then
+    echo "WARNING: Possible hardcoded secrets detected in staged changes"
+    echo "Review before committing"
+fi
+
+# Run linting
+echo "Running ESLint..."
+npm run lint -- --fix
+
+# Check TypeScript
+echo "Checking TypeScript..."
+npx tsc --noEmit || true
+
+echo "Pre-commit checks completed!"
